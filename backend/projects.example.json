@@ -1,0 +1,26 @@
+[
+  {
+    "id": "jarvis",
+    "name": "JARVIS",
+    "category": "AI & Robotics",
+    "description": "Personal AI and robotics workspace"
+  },
+  {
+    "id": "nexus",
+    "name": "NEXUS",
+    "category": "Engineering",
+    "description": "Simulation and engineering platform"
+  },
+  {
+    "id": "social",
+    "name": "Social Manager",
+    "category": "Productivity",
+    "description": "Social publishing workspace"
+  },
+  {
+    "id": "control",
+    "name": "Control Center",
+    "category": "Infrastructure",
+    "description": "Central project operations dashboard"
+  }
+]

@@ -1,0 +1,14 @@
+# Roadmap
+
+- 0.1: local read-only foundation, validated registry, responsive dashboard.
+- 0.2: opt-in GitHub integration; minimal read-only token scope, server-side secrets, pagination, rate-limit handling, stale/error status.
+- 0.3: repository and release monitoring with evidence timestamps.
+- 0.4: authenticated server telemetry collector, explicit allowlist.
+- 0.5: service health checks with fixed destinations, no arbitrary URL probing.
+- 0.6: development activity and agent inventory; no autonomous deployment by default.
+- 0.7: notifications and deduplication.
+- 0.8: authentication, RBAC, audit events, backup and recovery.
+- 0.9: scoped integrations with other LKNZMZD services.
+- 1.0: production deployment only after security and reliability acceptance tests.
+
+Do not expose earlier versions publicly. Keep applications independent and separate their data. No production credentials or network locations in the public repository.
