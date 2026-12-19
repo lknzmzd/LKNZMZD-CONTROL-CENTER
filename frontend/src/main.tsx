@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import GitHubInventory from './GitHubInventory';
 
 type Project = { id: string; name: string; category: string; description: string; health: 'unmonitored' };
 type Registry = { source: 'local' | 'example'; projects: Project[] };
@@ -53,11 +54,11 @@ function App() {
   );
   return <div className="shell">
     <aside><div className="brand"><span className="mark">L</span><div>LKNZMZD<small>OPERATIONS</small></div></div>
-      <nav aria-label="Main"><a href="#overview">Overview</a><a href="#projects">Project registry</a><a href="#system">System status</a></nav>
-      <div className="sidefoot">LOCAL WORKSPACE<br/><span>Read-only · v0.1.0</span></div>
+      <nav aria-label="Main"><a href="#overview">Overview</a><a href="#projects">Project registry</a><a href="#github">GitHub intelligence</a><a href="#system">System status</a></nav>
+      <div className="sidefoot">LOCAL WORKSPACE<br/><span>Read-only · v0.2.0</span></div>
     </aside>
     <main>
-      <header id="overview"><div><p className="eyebrow">COMMAND / 01</p><h1>Control Center</h1><p>One workspace for your engineering ecosystem.</p></div><button onClick={() => setRevision(n => n + 1)} disabled={loading}>{loading ? 'Checking…' : 'Refresh data'}</button></header>
+      <header id="overview"><div><h1>Control Center</h1><p>One workspace for your engineering ecosystem.</p></div><button onClick={() => setRevision(n => n + 1)} disabled={loading}>{loading ? 'Checking…' : 'Refresh data'}</button></header>
       {error && <div role="alert" className="notice">Some data could not be loaded. Check the local backend and refresh. Missing metrics are not reported as zero.</div>}
       {registry?.source === 'example' && <div className="notice">Example registry — illustrative projects, not live monitoring data.</div>}
       <section className="metrics" aria-label="Overview metrics">
@@ -68,7 +69,7 @@ function App() {
         <div className="projects">{shown.map(p => <article className="project" key={p.id}><div className="project-icon">{p.name.slice(0,2).toUpperCase()}</div><div><small>{p.category}</small><h3>{p.name}</h3><p>{p.description}</p></div><span className="pill">Not monitored</span></article>)}</div>
         {!shown.length && <p className="empty">{loading ? 'Loading registry…' : !registry ? 'Registry unavailable.' : 'No matching projects.'}</p>}
       </section>
-      <section id="system" className="panel system"><p className="eyebrow">DIAGNOSTICS</p><h2>System status</h2><dl><dt>Control API version</dt><dd>{health?.version ?? '—'}</dd><dt>Registry source</dt><dd>{registry?.source ?? 'Unavailable'}</dd><dt>Last check (local time)</dt><dd>{checked ?? '—'}</dd><dt>Remote operations</dt><dd>Disabled</dd></dl></section>
+      <GitHubInventory revision={revision}/><section id="system" className="panel system"><p className="eyebrow">DIAGNOSTICS</p><h2>System status</h2><dl><dt>Control API version</dt><dd>{health?.version ?? '—'}</dd><dt>Registry source</dt><dd>{registry?.source ?? 'Unavailable'}</dd><dt>Last check (local time)</dt><dd>{checked ?? '—'}</dd><dt>Remote operations</dt><dd>Disabled</dd></dl></section>
       <footer>Development foundation · No live server telemetry or remote actions.</footer>
     </main>
   </div>;

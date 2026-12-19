@@ -1,7 +1,7 @@
 # Roadmap
 
 - 0.1: local read-only foundation, validated registry, responsive dashboard.
-- 0.2: opt-in GitHub integration; minimal read-only token scope, server-side secrets, pagination, rate-limit handling, stale/error status.
+- 0.2: opt-in public GitHub inventory; no token, bounded pagination, rate-limit handling, stale/error status. Private repository access remains out of scope.
 - 0.3: repository and release monitoring with evidence timestamps.
 - 0.4: authenticated server telemetry collector, explicit allowlist.
 - 0.5: service health checks with fixed destinations, no arbitrary URL probing.

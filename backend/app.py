@@ -5,7 +5,9 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-VERSION = "0.1.0"
+from backend.github import Inventory, get_inventory
+
+VERSION = "0.2.0"
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="LKNZMZD Control Center", version=VERSION)
 
@@ -53,3 +55,8 @@ def projects():
         return load_registry()
     except (OSError, ValueError, ValidationError) as exc:
         raise HTTPException(status_code=503, detail="Project registry unavailable") from exc
+
+
+@app.get("/api/github/repositories", response_model=Inventory)
+def github_repositories():
+    return get_inventory()

@@ -57,7 +57,7 @@ class ApiTests(unittest.TestCase):
         self.client = TestClient(app)
 
     def test_health(self):
-        self.assertEqual(self.client.get("/api/health").json()["version"], "0.1.0")
+        self.assertEqual(self.client.get("/api/health").json()["version"], "0.2.0")
 
     def test_registry(self):
         response = self.client.get("/api/projects")
