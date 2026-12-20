@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import RepositoryActivity from './RepositoryActivity';
 
 type Repository = {
   name: string;
@@ -32,6 +33,9 @@ export default function GitHubInventory({revision}: {revision: number}) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('recent');
+  const [activityFilter, setActivityFilter] = useState('all');
+  const [selected, setSelected] = useState('');
+  const detailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -59,15 +63,21 @@ export default function GitHubInventory({revision}: {revision: number}) {
 
   const snapshot = inventory?.snapshot;
   const repos = snapshot?.repositories ?? [];
+  const asOf = snapshot ? Date.parse(snapshot.fetched_at) : NaN;
+  const pushAge = (repo: Repository) => repo.pushed_at ? (asOf - Date.parse(repo.pushed_at)) / 86400000 : NaN;
+  const inactive = (repo: Repository) => !repo.archived && pushAge(repo) >= 30;
+  const activeRepo = repos.find(repo => repo.name === selected);
+  const inspect = (name: string) => { setSelected(name); window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({block:'start',behavior:'smooth'})); };
   const shown = repos.filter(repo =>
     (filter === 'all' || (filter === 'archived' ? repo.archived : !repo.archived)) &&
+    (activityFilter === 'all' || (activityFilter === 'idle' ? inactive(repo) : !Number.isFinite(pushAge(repo)))) &&
     (repo.name + ' ' + (repo.description ?? '') + ' ' + (repo.language ?? '')).toLowerCase().includes(query.trim().toLowerCase())
   ).sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) :
     sort === 'items' ? b.open_items - a.open_items || a.name.localeCompare(b.name) :
     (b.pushed_at ?? '').localeCompare(a.pushed_at ?? '') || a.name.localeCompare(b.name));
   return <section id="github" className="panel registry github">
     <div className="section-head">
-      <div><h2>GitHub intelligence</h2><p>Public LKNZMZD repositories · metadata only</p></div>
+      <div><h2>GitHub intelligence</h2><p>Public LKNZMZD repositories · development activity</p></div>
       <button onClick={() => setRefresh(n => n + 1)} disabled={loading}>{loading ? 'Checking…' : 'Check GitHub'}</button>
     </div>
     <div className="github-status" role="status">
@@ -86,25 +96,28 @@ export default function GitHubInventory({revision}: {revision: number}) {
       <div><small>Not archived</small><strong>{snapshot ? repos.filter(r => !r.archived).length : '—'}</strong></div>
       <div><small>Archived</small><strong>{snapshot ? repos.filter(r => r.archived).length : '—'}</strong></div>
       <div><small>Open issues + pull requests</small><strong>{snapshot ? repos.reduce((sum,r) => sum + r.open_items, 0) : '—'}</strong></div>
+      <div><small>Not archived · no push for 30+ days</small><strong>{snapshot ? repos.filter(inactive).length : '—'}</strong></div>
     </div>
     {snapshot && <>
       <div className="filters">
         <label>Search repositories<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Name, description or language" /></label>
         <label>Archive status<select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All</option><option value="active">Not archived</option><option value="archived">Archived</option></select></label>
+        <label>Push activity<select value={activityFilter} onChange={e => setActivityFilter(e.target.value)}><option value="all">All</option><option value="idle">No push for 30+ days (not archived)</option><option value="unknown">Unknown last push</option></select></label>
         <label>Sort by<select value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Last push</option><option value="name">Name</option><option value="items">Open items</option></select></label>
       </div>
       <p className="result-count">{shown.length} of {repos.length} repositories</p>
       <div className="repo-table-wrap">
         <table className="repo-table">
-          <thead><tr><th>Repository</th><th>Language</th><th>Last push</th><th>Open items</th><th>Stars</th><th>Archive status</th></tr></thead>
+          <thead><tr><th>Repository</th><th>Language</th><th>Last push</th><th>Open items</th><th>Stars</th><th>Archive status</th><th>Activity</th></tr></thead>
           <tbody>{shown.map(repo => <tr key={repo.name}>
             <td><a href={repo.url} target="_blank" rel="noopener noreferrer">{repo.name}</a><small>{repo.default_branch} · {repo.description || 'No description'}</small></td>
-            <td>{repo.language ?? '—'}</td><td>{localTime(repo.pushed_at)}</td><td>{repo.open_items}</td><td>{repo.stars}</td><td>{repo.archived ? 'Archived' : 'Not archived'}</td>
+            <td>{repo.language ?? '—'}</td><td>{localTime(repo.pushed_at)}{inactive(repo)&&<small className="attention-text">{Math.floor(pushAge(repo))} days since push</small>}</td><td>{repo.open_items}</td><td>{repo.stars}</td><td>{repo.archived ? 'Archived' : 'Not archived'}</td><td><button className="secondary-button" onClick={()=>inspect(repo.name)} aria-label={'Inspect '+repo.name}>Inspect</button></td>
           </tr>)}</tbody>
         </table>
       </div>
+      <div ref={detailRef}>{activeRepo && <RepositoryActivity key={activeRepo.name+'@'+activeRepo.default_branch} name={activeRepo.name} revision={revision+refresh} onClose={()=>setSelected('')}/>}</div>
       {!shown.length && <p className="empty">{repos.length ? 'No repositories match your filters.' : 'No matching public repositories found.'}</p>}
     </>}
-    <p className="github-foot">Repository metadata is not service uptime or CI status. Open items includes issues and pull requests. Cached for at least 5 minutes.</p>
+    <p className="github-foot">Last-push age is measured at the inventory snapshot time, not proof of abandonment. Open items includes issues and pull requests. Select Inspect to load development activity on demand.</p>
   </section>;
 }

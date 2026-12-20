@@ -55,7 +55,7 @@ function App() {
   return <div className="shell">
     <aside><div className="brand"><span className="mark">L</span><div>LKNZMZD<small>OPERATIONS</small></div></div>
       <nav aria-label="Main"><a href="#overview">Overview</a><a href="#projects">Project registry</a><a href="#github">GitHub intelligence</a><a href="#system">System status</a></nav>
-      <div className="sidefoot">LOCAL WORKSPACE<br/><span>Read-only · v0.2.0</span></div>
+      <div className="sidefoot">LOCAL WORKSPACE<br/><span>Read-only · v0.3.0</span></div>
     </aside>
     <main>
       <header id="overview"><div><h1>Control Center</h1><p>One workspace for your engineering ecosystem.</p></div><button onClick={() => setRevision(n => n + 1)} disabled={loading}>{loading ? 'Checking…' : 'Refresh data'}</button></header>

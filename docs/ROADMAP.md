@@ -2,7 +2,7 @@
 
 - 0.1: local read-only foundation, validated registry, responsive dashboard.
 - 0.2: opt-in public GitHub inventory; no token, bounded pagination, rate-limit handling, stale/error status. Private repository access remains out of scope.
-- 0.3: repository and release monitoring with evidence timestamps.
+- 0.3: on-demand latest full release, recent default-branch commits and workflow runs, evidence timeline, bounded sample failure detection, 30-day push-age filter and shared quota gate.
 - 0.4: authenticated server telemetry collector, explicit allowlist.
 - 0.5: service health checks with fixed destinations, no arbitrary URL probing.
 - 0.6: development activity and agent inventory; no autonomous deployment by default.

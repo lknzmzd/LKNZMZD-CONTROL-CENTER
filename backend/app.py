@@ -7,7 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from backend.github import Inventory, get_inventory
 
-VERSION = "0.2.0"
+from backend.activity import Activity, activity, choose_repository
+
+VERSION = "0.3.0"
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="LKNZMZD Control Center", version=VERSION)
 
@@ -60,3 +62,16 @@ def projects():
 @app.get("/api/github/repositories", response_model=Inventory)
 def github_repositories():
     return get_inventory()
+
+
+@app.get("/api/github/repositories/{name}/activity", response_model=Activity)
+def github_activity(name: str):
+    current = get_inventory()
+    if current.status == "disabled":
+        raise HTTPException(status_code=403, detail="Public GitHub integration disabled")
+    if current.status not in ("fresh", "stale") or current.snapshot is None:
+        raise HTTPException(status_code=503, detail="Repository inventory unavailable")
+    repo = choose_repository(current, name)
+    if repo is None:
+        raise HTTPException(status_code=404, detail="Repository not present in the public inventory snapshot")
+    return activity.get(repo, current.status)

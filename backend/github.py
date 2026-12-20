@@ -58,7 +58,7 @@ def retry_deadline(headers: httpx.Headers, now: float) -> float:
     if value:
         try:
             deadlines.append(now + max(0, int(value)))
-        except ValueError:
+        except (ValueError, OverflowError):
             try:
                 parsed = parsedate_to_datetime(value)
                 if parsed.tzinfo is not None:
@@ -77,6 +77,43 @@ def retry_deadline(headers: httpx.Headers, now: float) -> float:
 class UpstreamFailure(Exception):
     def __init__(self, reason: str, retry_at: float, limited: bool = False):
         self.reason, self.retry_at, self.limited = reason, retry_at, limited
+
+
+def is_rate_limited(response: httpx.Response) -> bool:
+    return response.status_code == 429 or (
+        response.status_code == 403 and (
+            response.headers.get("X-RateLimit-Remaining") == "0"
+            or "Retry-After" in response.headers
+            or "rate limit" in response.text[:4096].lower()
+        )
+    )
+
+
+class GitHubGate:
+    """One process-wide quota gate shared by inventory and detail requests."""
+
+    def __init__(self, clock: Callable[[], float] = time):
+        self.clock = clock
+        self._lock = Lock()
+        self._blocked_until = 0.0
+
+    def request(self, client: httpx.Client, url: str, *, params: dict) -> httpx.Response:
+        with self._lock:
+            if self.clock() < self._blocked_until:
+                raise UpstreamFailure("GitHub rate limit reached", self._blocked_until, True)
+            response = client.get(url, params=params)
+            if is_rate_limited(response) or response.headers.get("X-RateLimit-Remaining") == "0":
+                self._blocked_until = max(
+                    self._blocked_until, retry_deadline(response.headers, self.clock()))
+            return response
+
+
+def github_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
+    return httpx.Client(
+        transport=transport, timeout=httpx.Timeout(5.0, connect=3.0),
+        follow_redirects=False, headers={"Accept": "application/vnd.github+json",
+                                        "User-Agent": "LKNZMZD-Control-Center/0.3.0"}
+    )
 
 
 def parse_repository(raw: dict) -> Repository | None:
@@ -107,9 +144,11 @@ def parse_repository(raw: dict) -> Repository | None:
 
 class GitHubInventory:
     def __init__(self, *, clock: Callable[[], float] = time,
-                 transport: httpx.BaseTransport | None = None):
+                 transport: httpx.BaseTransport | None = None,
+                 gate: GitHubGate | None = None):
         self.clock = clock
         self.transport = transport
+        self.gate = gate or GitHubGate(clock)
         self._lock = Lock()
         self._snapshot: Snapshot | None = None
         self._next_attempt = 0.0
@@ -119,24 +158,14 @@ class GitHubInventory:
         repos: dict[str, Repository] = {}
         incomplete = False
         next_attempt = 0.0
-        with httpx.Client(
-            transport=self.transport, timeout=httpx.Timeout(5.0, connect=3.0),
-            follow_redirects=False, headers={"Accept": "application/vnd.github+json",
-                                            "User-Agent": "LKNZMZD-Control-Center/0.2.0"}
-        ) as client:
+        with github_client(self.transport) as client:
             for page in range(1, MAX_PAGES + 1):
-                response = client.get(URL, params={"type": "owner", "sort": "full_name",
+                response = self.gate.request(client, URL, params={"type": "owner", "sort": "full_name",
                                                    "direction": "asc", "per_page": PAGE_SIZE,
                                                    "page": page})
                 now = self.clock()
                 if response.status_code != 200:
-                    limited = response.status_code == 429 or (
-                        response.status_code == 403 and (
-                            response.headers.get("X-RateLimit-Remaining") == "0"
-                            or "Retry-After" in response.headers
-                            or "rate limit" in response.text[:4096].lower()
-                        )
-                    )
+                    limited = is_rate_limited(response)
                     reason = "GitHub rate limit reached" if limited else f"GitHub returned HTTP {response.status_code}"
                     raise UpstreamFailure(reason, retry_deadline(response.headers, now), limited)
                 payload = response.json()
