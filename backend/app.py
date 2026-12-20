@@ -9,9 +9,12 @@ from backend.github import Inventory, get_inventory
 
 from backend.activity import Activity, activity, choose_repository
 
-VERSION = "0.3.0"
+from backend.telemetry import router as telemetry_router
+
+VERSION = "0.4.0"
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="LKNZMZD Control Center", version=VERSION)
+app.include_router(telemetry_router)
 
 
 class Project(BaseModel):
